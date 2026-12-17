@@ -1,0 +1,21 @@
+﻿<tr>
+    <td>@Movie.Title</td>
+    <td>@Movie.Director</td>
+    <td>@Movie.ReleaseYear</td>
+    <td><span class="badge bg-warning text-dark">@Movie.Rating / 10</span></td>
+    <td>
+        <a href="/movies/@Movie.Id" class="btn btn-sm btn-info">Подробнее</a>
+        <a href="/movies/edit/@Movie.Id" class="btn btn-sm btn-warning">Изменить</a>
+        <button class="btn btn-sm btn-danger" @onclick="() => OnDelete.InvokeAsync(Movie.Id)">
+            Удалить
+        </button>
+    </td>
+</tr>
+
+@code {
+    [Parameter, EditorRequired]
+    public Movie Movie { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<int> OnDelete { get; set; }
+}

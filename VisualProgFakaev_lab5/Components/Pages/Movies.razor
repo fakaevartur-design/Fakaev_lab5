@@ -1,0 +1,100 @@
+﻿@page "/movies"
+@rendermode InteractiveServer
+@using System.Collections.Specialized
+@inject IMovieService MovieService
+@implements IDisposable
+
+<PageTitle>Каталог фильмов</PageTitle>
+
+<h3>Каталог фильмов (Blazor)</h3>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <input class="form-control"
+               placeholder="Поиск по названию или режиссеру..."
+               @bind="searchQuery"
+               @bind:event="oninput" />
+    </div>
+    <div class="col-md-6 text-end">
+        <a href="/movies/add" class="btn btn-primary">+ Добавить фильм</a>
+    </div>
+</div>
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th style="cursor: pointer;" @onclick='() => SortBy("Title")'>
+                Название @GetSortIcon("Title")
+            </th>
+            <th style="cursor: pointer;" @onclick='() => SortBy("Director")'>
+                Режиссер @GetSortIcon("Director")
+            </th>
+            <th style="cursor: pointer;" @onclick='() => SortBy("Year")'>
+                Год выхода @GetSortIcon("Year")
+            </th>
+            <th style="cursor: pointer;" @onclick='() => SortBy("Rating")'>
+                Рейтинг @GetSortIcon("Rating")
+            </th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var movie in SortedAndFilteredMovies)
+        {
+            <MovieRow Movie="movie" OnDelete="DeleteMovie" />
+        }
+    </tbody>
+</table>
+
+@code {
+    private string searchQuery = string.Empty;
+    private string currentSortColumn = "Title";
+    private bool isAscending = true;
+
+    private IEnumerable<Movie> SortedAndFilteredMovies
+    {
+        get
+        {
+            var query = string.IsNullOrWhiteSpace(searchQuery)
+                ? MovieService.Movies.AsEnumerable()
+                : MovieService.Movies.Where(m =>
+                    m.Title.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+                    m.Director.Contains(searchQuery, StringComparison.OrdinalIgnoreCase));
+
+            return currentSortColumn switch
+            {
+                "Title" => isAscending ? query.OrderBy(m => m.Title) : query.OrderByDescending(m => m.Title),
+                "Director" => isAscending ? query.OrderBy(m => m.Director) : query.OrderByDescending(m => m.Director),
+                "Year" => isAscending ? query.OrderBy(m => m.ReleaseYear) : query.OrderByDescending(m => m.ReleaseYear),
+                "Rating" => isAscending ? query.OrderBy(m => m.Rating) : query.OrderByDescending(m => m.Rating),
+                _ => query
+            };
+        }
+    }
+
+    private void SortBy(string columnName)
+    {
+        if (currentSortColumn == columnName)
+            isAscending = !isAscending;
+        else
+        {
+            currentSortColumn = columnName;
+            isAscending = true;
+        }
+    }
+
+    private string GetSortIcon(string columnName) =>
+        currentSortColumn != columnName ? "↕" : (isAscending ? "↑" : "↓");
+
+    protected override void OnInitialized() =>
+        MovieService.Movies.CollectionChanged += OnMoviesChanged;
+
+    private void OnMoviesChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
+        InvokeAsync(StateHasChanged);
+
+    private void DeleteMovie(int id) =>
+        MovieService.Delete(id);
+
+    public void Dispose() =>
+        MovieService.Movies.CollectionChanged -= OnMoviesChanged;
+}

@@ -1,0 +1,80 @@
+﻿@page "/movies/edit/{Id:int}"
+@rendermode InteractiveServer
+@inject IMovieService MovieService
+@inject NavigationManager Navigation
+
+<PageTitle>Редактирование фильма</PageTitle>
+
+<h3>Редактирование фильма</h3>
+
+@if (editMovie is null)
+{
+    <div class="alert alert-warning">Фильм с указанным ID не найден.</div>
+    <a href="/movies" class="btn btn-secondary">Назад к каталогу</a>
+}
+else
+{
+    <EditForm Model="editMovie" OnValidSubmit="HandleValidSubmit" class="mt-3" style="max-width: 500px;">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="text-danger" />
+
+        <div class="mb-3">
+            <label class="form-label">Название</label>
+            <InputText @bind-Value="editMovie.Title" class="form-control" />
+            <ValidationMessage For="@(() => editMovie.Title)" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Режиссер</label>
+            <InputText @bind-Value="editMovie.Director" class="form-control" />
+            <ValidationMessage For="@(() => editMovie.Director)" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Год выхода</label>
+            <InputNumber @bind-Value="editMovie.ReleaseYear" class="form-control" />
+            <ValidationMessage For="@(() => editMovie.ReleaseYear)" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Рейтинг (1–10)</label>
+            <InputNumber @bind-Value="editMovie.Rating" step="0.1" class="form-control" />
+            <ValidationMessage For="@(() => editMovie.Rating)" class="text-danger" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+        <a href="/movies" class="btn btn-secondary">Отмена</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Movie? editMovie;
+
+    protected override void OnParametersSet()
+    {
+        var existing = MovieService.GetById(Id);
+        if (existing is not null)
+        {
+            editMovie = new Movie
+                {
+                    Id = existing.Id,
+                    Title = existing.Title,
+                    Director = existing.Director,
+                    ReleaseYear = existing.ReleaseYear,
+                    Rating = existing.Rating
+                };
+        }
+    }
+
+    private void HandleValidSubmit()
+    {
+        if (editMovie is not null)
+        {
+            MovieService.Update(editMovie);
+            Navigation.NavigateTo("/movies");
+        }
+    }
+}
